@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.CloudTavern" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/tavern_bg</item>
+        <item name="android:statusBarColor">@color/tavern_bg</item>
+        <item name="android:navigationBarColor">@color/tavern_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.CloudTavern.Splash" parent="Theme.CloudTavern">
+        <item name="android:windowBackground">@color/tavern_bg</item>
+    </style>
+</resources>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#0f0a1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>云酒馆 · AI Chat</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script>if(!window.marked){document.write('<script src="https://unpkg.com/marked/marked.min.js"><\/script>')}</script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/atom-one-dark.min.css">
+  <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+</head>
+<body>
+  <div id="bg-layer"></div>
+    <!-- ===== 侧边栏 ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo"><span class="logo-icon">🐱</span><h1>云酒馆</h1></div>
+      <button class="btn-accent" id="btnNewChat"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> 新对话</button>
+    </div>
+    <div class="sidebar-search">
+      <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="searchChats" placeholder="搜索对话...">
+    </div>
+    <div class="chat-list" id="chatList"></div>
+    <div class="sidebar-footer">
+      <button class="sb-btn" id="btnPersona"><span>👤</span> 我的资料</button>
+      <button class="sb-btn" id="btnCharacters"><span>🎭</span> 角色卡管理</button>
+      <button class="sb-btn" id="btnExportAll"><span>📤</span> 导出对话</button>
+      <button class="sb-btn" id="btnImport"><span>📥</span> 导入对话</button>
+      <input type="file" id="importFile" accept=".json" style="display:none">
+      <button class="sb-btn" id="btnSettings"><span>⚙️</span> API 设置</button>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- ===== 主区域 ===== -->
+  <main class="main" id="main">
+    <header class="topbar">
+      <button class="tb-btn" id="btnToggleSidebar"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+      <div class="topbar-info">
+        <span class="topbar-title" id="topbarTitle">云酒馆</span>
+        <span class="topbar-char" id="topbarChar"></span>
+      </div>
+      <div class="topbar-actions">
+        <select class="preset-select" id="presetSelect" title="预设"><option value="">默认预设</option></select>
+        <button class="tb-btn" id="btnThemeToggle" title="切换主题"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></button>
+      </div>
+    </header>
+
+    <!-- 聊天区域 -->
+    <div class="chat-area" id="chatArea">
+      <div class="welcome" id="welcome">
+        <div class="welcome-icon">🐱</div>
+        <h2>欢迎来到云酒馆</h2>
+        <p class="welcome-sub">选择一个角色或话题开始畅聊</p>
+        <div class="welcome-section">
+          <h3>🎭 选择角色</h3>
+          <div class="char-grid" id="welcomeCharGrid"></div>
+        </div>
+        <div class="welcome-section">
+          <h3>💬 快捷话题</h3>
+          <div class="quick-prompts" id="quickPrompts">
+            <button class="prompt-chip" data-prompt="帮我写一首关于秋天的诗">🖊️ 写诗</button>
+            <button class="prompt-chip" data-prompt="用通俗的语言解释量子计算">🧪 科普</button>
+            <button class="prompt-chip" data-prompt="帮我写一个 Python 快速排序的代码">💻 写代码</button>
+            <button class="prompt-chip" data-prompt="推荐5部高分悬疑电影">🎬 推荐</button>
+            <button class="prompt-chip" data-prompt="帮我制定一个每周健身计划">💪 健身</button>
+            <button class="prompt-chip" data-prompt="教我如何做红烧肉，详细步骤">🍳 做菜</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 输入区域 -->
+    <div class="input-area">
+      <div class="input-wrapper" id="inputWrapper">
+        <button class="input-side-btn" id="btnAttach" title="上传角色卡图片">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+        </button>
+        <input type="file" id="attachFile" accept="image/png,.json" style="display:none">
+        <textarea id="inputMessage" placeholder="说点什么吧..." rows="1"></textarea>
+        <button class="btn-stop" id="btnStop" title="停止" style="display:none"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+        <button class="btn-send" id="btnSend" title="发送"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+      </div>
+      <div class="input-footer">
+        <span class="input-hint">Enter 发送 · Shift+Enter 换行</span>
+        <span class="token-info" id="tokenInfo"></span>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== 设置弹窗 ===== -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal modal-lg">
+      <div class="modal-header"><h2>⚙️ API 设置</h2><button class="modal-close" data-close>&times;</button></div>
+      <div class="modal-tabs">
+        <button class="tab active" data-tab="api">API 配置</button>
+        <button class="tab" data-tab="params">生成参数</button>
+        <button class="tab" data-tab="advanced">高级</button>
+      </div>
+      <div class="modal-body">
+        <!-- API Tab -->
+        <div class="tab-panel active" data-panel="api">
+          <div class="profile-bar">
+            <select id="apiProfileSelect" class="profile-select"></select>
+            <button class="btn-sm" id="btnAddProfile">+ 新增</button>
+            <button class="btn-sm btn-danger-sm" id="btnDelProfile">删除</button>
+          </div>
+          <div class="form-group"><label>API 地址 <span class="req">*</span></label><input type="url" id="cfgApiUrl" placeholder="https://api.openai.com/v1/chat/completions"><small>兼容所有 OpenAI 格式的 chat/completions 接口</small></div>
+          <div class="form-group"><label>API Key</label>
+            <div class="input-with-btn"><input type="password" id="cfgApiKey" placeholder="sk-..."><button class="btn-eye" id="btnToggleKey">👁</button></div>
+          </div>
+          <div class="form-group"><label>模型</label>
+            <div style="display:flex;gap:6px;align-items:center">
+              <select id="cfgModelSelect" style="flex:1;background:var(--bg0);border:1px solid var(--border);border-radius:var(--radius-xs);padding:10px 11px;color:var(--text1);font-size:13px;outline:none;max-height:200px"><option value="">加载中...</option></select>
+              <button class="btn-sm" id="btnFetchModels" title="获取模型列表" style="padding:9px 12px;white-space:nowrap">🔄</button>
+            </div>
+            <div style="display:flex;gap:6px;margin-top:4px">
+              <input type="text" id="cfgModelManual" placeholder="或手动输入模型名称" style="flex:1;background:var(--bg0);border:1px solid var(--border);border-radius:var(--radius-xs);padding:7px 10px;color:var(--text1);font-size:12px;outline:none">
+              <button class="btn-sm" id="btnUseManual" style="padding:6px 10px;font-size:11px">使用</button>
+            </div>
+            <small>点击 🔄 自动获取可用模型，或手动输入</small>
+          </div>
+          <button class="btn-outline" id="btnTestApi">🔗 测试连接</button>
+        </div>
+        <!-- Params Tab -->
+        <div class="tab-panel" data-panel="params">
+          <div class="form-group"><label>Temperature <b id="tempVal">0.7</b></label><input type="range" id="cfgTemp" min="0" max="2" step="0.05" value="0.7"><div class="range-labels"><span>精确 0</span><span>创意 2</span></div></div>
+          <div class="form-group"><label>Top P <b id="topPVal">1</b></label><input type="range" id="cfgTopP" min="0" max="1" step="0.05" value="1"></div>
+          <div class="form-group"><label>Frequency Penalty <b id="freqVal">0</b></label><input type="range" id="cfgFreq" min="-2" max="2" step="0.1" value="0"></div>
+          <div class="form-group"><label>Presence Penalty <b id="presVal">0</b></label><input type="range" id="cfgPres" min="-2" max="2" step="0.1" value="0"></div>
+          <div class="form-group"><label>Max Tokens</label><input type="number" id="cfgMaxTokens" min="1" max="200000" step="256" value="4096"></div>
+        </div>
+        <!-- Advanced Tab -->
+        <div class="tab-panel" data-panel="advanced">
+          <div class="form-group"><label>系统提示词（全局）</label><textarea id="cfgSystemPrompt" rows="4" placeholder="全局系统提示词，会与角色卡提示词合并..."></textarea></div>
+          <label class="toggle-row"><input type="checkbox" id="cfgStream" checked><span>流式输出</span></label>
+          <label class="toggle-row"><input type="checkbox" id="cfgAutoScroll" checked><span>自动滚动到底部</span></label>
+          <label class="toggle-row"><input type="checkbox" id="cfgSendHistory" checked><span>发送对话历史（多轮对话）</span></label>
+          <label class="toggle-row"><input type="checkbox" id="cfgShowTokenCount"><span>显示 Token 估算</span></label>
+          <div class="form-group"><label>🖼️ 聊天背景图</label>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <button class="btn-sm" id="btnUploadBg">上传图片</button>
+              <button class="btn-sm btn-danger-sm" id="btnRemoveBg">移除背景</button>
+              <input type="file" id="bgFile" accept="image/*" style="display:none">
+              <span style="font-size:11px;color:var(--text3)">不透明度: <b id="bgOpacityVal">12%</b></span>
+              <input type="range" id="cfgBgOpacity" min="0.02" max="0.3" step="0.01" value="0.12" style="width:100px;accent-color:var(--accent)">
+            </div>
+            <small>支持从美图网站下载图片，设置为聊天背景，营造沉浸氛围</small>
+          </div>
+          <div class="form-group"><label>预设管理</label>
+            <div class="preset-manage">
+              <input type="text" id="presetName" placeholder="预设名称">
+              <button class="btn-sm" id="btnSavePreset">保存当前参数为预设</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn-outline" data-close>取消</button><button class="btn-accent" id="btnSaveSettings">保存设置</button></div>
+    </div>
+  </div>
+
+  <!-- ===== 角色卡管理弹窗 ===== -->
+  <div class="modal-overlay" id="charModal">
+    <div class="modal modal-lg">
+      <div class="modal-header"><h2>🎭 角色卡管理</h2><button class="modal-close" data-close>&times;</button></div>
+      <div class="modal-body">
+        <div class="char-toolbar">
+          <button class="btn-accent" id="btnNewChar">+ 新建角色</button>
+          <button class="btn-outline" id="btnImportChar">📥 导入角色卡</button>
+          <input type="file" id="importCharFile" accept=".json,.png" style="display:none">
+        </div>
+        <div class="char-list" id="charList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 我的资料弹窗 ===== -->
+  <div class="modal-overlay" id="personaModal">
+    <div class="modal">
+      <div class="modal-header"><h2>👤 我的资料</h2><button class="modal-close" data-close>&times;</button></div>
+      <div class="modal-body">
+        <div class="persona-avatar-section">
+          <div class="persona-avatar-preview" id="personaAvatarPreview">
+            <span id="personaAvatarDefault">👤</span>
+          </div>
+          <button class="btn-outline" id="btnPersonaUploadAvatar">📷 上传头像</button>
+          <input type="file" id="avatarFile" accept="image/*" style="display:none">
+          <button class="btn-outline btn-sm" id="btnRemoveAvatar">移除头像</button>
+        </div>
+        <div class="form-group"><label>昵称</label><input type="text" id="personaName" placeholder="你希望 AI 怎么称呼你"></div>
+        <div class="form-group"><label>人设描述</label><textarea id="personaDesc" rows="4" placeholder="描述你的性格、身份、外貌特征等...&#10;例如：我是一个 25 岁的程序员，喜欢动漫和游戏，性格比较随和"></textarea></div>
+        <div class="form-group"><label>系统提示词中的 {{user}} 替换值</label><input type="text" id="personaUserTag" placeholder="留空则使用昵称"></div>
+        <div class="persona-tips">
+          <p>💡 <strong>提示</strong>：人设描述会自动注入到对话的上下文中，让 AI 更好地了解你</p>
+          <p>📸 点击头像预览区域也可以上传头像图片</p>
+        </div>
+        <div class="modal-footer"><button class="btn-accent" id="btnSavePersona">💾 保存</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 角色卡编辑弹窗 ===== -->
+  <div class="modal-overlay" id="charEditModal">
+    <div class="modal modal-lg">
+      <div class="modal-header"><h2 id="charEditTitle">编辑角色</h2><button class="modal-close" data-close>&times;</button></div>
+      <div class="modal-body">
+        <div class="char-edit-layout">
+          <div class="char-avatar-section">
+            <div class="char-avatar-preview" id="charAvatarPreview">🎭</div>
+            <input type="file" id="charAvatarFile" accept="image/*" style="display:none">
+            <button class="btn-sm" id="btnCharUploadAvatar">上传头像</button>
+            <button class="btn-sm btn-danger-sm" id="btnCharRemoveAvatar">移除</button>
+          </div>
+          <div class="char-form">
+            <div class="form-group"><label>角色名称 *</label><input type="text" id="charName" placeholder="角色名称"></div>
+            <div class="form-group"><label>简介</label><input type="text" id="charDesc" placeholder="一句话描述这个角色..."></div>
+            <div class="form-group"><label>角色设定 / 人格描述</label><textarea id="charPersonality" rows="4" placeholder="描述角色的性格、背景、说话方式..."></textarea></div>
+            <div class="form-group"><label>场景设定</label><textarea id="charScenario" rows="2" placeholder="故事发生的场景或背景..."></textarea></div>
+            <div class="form-group"><label>开场白 *</label><textarea id="charFirstMsg" rows="3" placeholder="角色的第一条消息..."></textarea></div>
+            <div class="form-group"><label>示例对话（可选）</label><textarea id="charExampleDialogue" rows="3" placeholder="{{user}}: 你好&#10;{{char}}: 你好，我是..."></textarea><small>用 {{user}} 和 {{char}} 标记对话方</small></div>
+            <div class="form-group"><label>系统提示词（角色专属）</label><textarea id="charSystemPrompt" rows="3" placeholder="这个角色的专属系统提示词，优先级高于全局..."></textarea></div>
+            <div class="form-group"><label>标签（逗号分隔）</label><input type="text" id="charTags" placeholder="冒险, 奇幻, RPG"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-outline" id="btnExportChar">📤 导出</button>
+        <button class="btn-outline" data-close>取消</button>
+        <button class="btn-accent" id="btnSaveChar">保存角色</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 消息右键菜单 ===== -->
+  <div class="context-menu" id="contextMenu">
+    <button data-action="copy">📋 复制内容</button>
+    <button data-action="copy-raw">📄 复制 Markdown</button>
+    <button data-action="regenerate">🔄 重新生成</button>
+    <button data-action="edit">✏️ 编辑重发</button>
+    <button data-action="swipe">🔀 换一个回复</button>
+    <button data-action="delete">🗑️ 删除</button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

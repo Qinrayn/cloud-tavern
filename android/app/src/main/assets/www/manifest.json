@@ -1,0 +1,17 @@
+{
+  "name": "云酒馆",
+  "short_name": "云酒馆",
+  "description": "无限制 AI 聊天 · 自定义 API",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#1a1410",
+  "theme_color": "#1a1410",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍺</text></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
